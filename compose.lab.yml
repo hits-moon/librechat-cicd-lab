@@ -1,0 +1,46 @@
+name: librechat-lab
+services:
+  api:
+    image: ${LAB_IMAGE:-registry.librechat.ai/librechat-ai/librechat-dev:latest}
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3080"
+      MONGO_URI: mongodb://mongodb:27017/LibreChat
+      SEARCH: "false"
+      RAG_API_URL: ""
+    ports:
+      - "127.0.0.1:3080:3080"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    mem_limit: 768m
+    memswap_limit: 1g
+    restart: on-failure:3
+    volumes:
+      - ./.env:/app/.env:ro
+      - librechat-uploads:/app/uploads
+      - librechat-images:/app/client/public/images
+      - librechat-logs:/app/logs
+      - librechat-data:/app/data
+  mongodb:
+    image: docker.io/library/mongo:8.0.20
+    command: ["mongod", "--noauth", "--wiredTigerCacheSizeGB", "0.25"]
+    mem_limit: 384m
+    memswap_limit: 512m
+    restart: on-failure:3
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+volumes:
+  mongo-data:
+  librechat-uploads:
+  librechat-images:
+  librechat-logs:
+  librechat-data:
+  
