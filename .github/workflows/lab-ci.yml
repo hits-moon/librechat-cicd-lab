@@ -5,12 +5,18 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  packages: write
+concurrency:
+  group: lab-ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Prepare Compose
         run: |
           cp .env.example .env
@@ -29,4 +35,13 @@ jobs:
       - name: Cleanup
         if: always()
         run: docker compose -f compose.lab.yml down -v
-      
+      - name: Publish tested image
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag librechat-lab:ci "ghcr.io/hits-moon/librechat-cicd-lab:$GITHUB_SHA"
+          docker push "ghcr.io/hits-moon/librechat-cicd-lab:$GITHUB_SHA"
+          docker tag librechat-lab:ci ghcr.io/hits-moon/librechat-cicd-lab:latest
+          docker push ghcr.io/hits-moon/librechat-cicd-lab:latest
