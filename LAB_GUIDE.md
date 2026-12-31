@@ -29,3 +29,7 @@ The lab uses the instance's existing VPC and local Docker storage; no new VPC or
 Read `.github/workflows/lab-ci.yml`, `Dockerfile` and `compose.lab.yml`. Make a small change on a branch, open a pull request and inspect its checks. After review and merge to main, watch Lab CI publish and the EC2 timer deploy. Try a failing check on a branch; it should not publish.
 
 On the host, `systemctl cat librechat-lab-deploy.service librechat-lab-deploy.timer` shows the units and `sudo cat /usr/local/sbin/librechat-lab-deploy` shows the installed deploy script. These host files are not automatically updated when the repository changes.
+
+The timer updates only the API image. It does not pull the repository or synchronize the host Compose file or `.env`; review and apply configuration changes separately. Never commit real secrets.
+
+The smoke check verifies startup, not a complete chat or provider integration. Configure and test a model provider separately if needed; keep its credentials out of the public repository.
