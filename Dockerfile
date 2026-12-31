@@ -94,3 +94,15 @@ CMD ["npm", "run", "backend"]
 # COPY --from=node /app/client/dist /usr/share/nginx/html
 # COPY client/nginx.conf /etc/nginx/conf.d/default.conf
 # ENTRYPOINT ["nginx", "-g", "daemon off;"]
+# Lab runtime: copy the pruned tree without retaining build layers.
+FROM docker.io/library/node:24.24.0-alpine AS lab-runtime
+RUN apk upgrade --no-cache && apk add --no-cache bash jemalloc fontconfig font-dejavu python3 py3-pip
+COPY --from=node /bin/uv /bin/uv
+COPY --from=node /bin/uvx /bin/uvx
+COPY --from=node /usr/local/libexec/librechat/node /usr/local/libexec/librechat/node
+ENV LD_PRELOAD=/usr/lib/libjemalloc.so.2 SCARF_ANALYTICS=false UV_TLS_CA_STORE=system HOST=0.0.0.0
+WORKDIR /app
+COPY --from=node --chown=node:node /app/ /app/
+USER node
+EXPOSE 3080
+CMD ["npm", "run", "backend"]

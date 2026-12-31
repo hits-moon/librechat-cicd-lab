@@ -5,7 +5,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  packages: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,7 +17,7 @@ jobs:
           printf '\nLIBRECHAT_TEMP_CREDENTIALS_PATH=/app/data/.env.temp\n' >> .env
           docker compose -f compose.lab.yml config --quiet
       - name: Build image
-        run: docker build -t librechat-lab:ci .
+        run: docker build -t librechat-lab:ci . && docker image ls librechat-lab:ci
       - name: Smoke check
         env:
           LAB_IMAGE: librechat-lab:ci
@@ -30,17 +29,4 @@ jobs:
       - name: Cleanup
         if: always()
         run: docker compose -f compose.lab.yml down -v
-      - name: Sign in to GHCR
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Publish tested image
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}"
-          docker tag librechat-lab:ci "$image"
-          docker push "$image"
-          
+      
