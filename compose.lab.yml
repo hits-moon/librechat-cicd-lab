@@ -9,6 +9,7 @@ services:
       MONGO_URI: mongodb://mongodb:27017/LibreChat
       SEARCH: "false"
       RAG_API_URL: ""
+      SCHEDULES_SINGLE_PROCESS: "true"
     ports:
       - "127.0.0.1:3080:3080"
     depends_on:
@@ -26,6 +27,10 @@ services:
   mongodb:
     image: docker.io/library/mongo:8.0.20
     command: ["mongod", "--noauth", "--wiredTigerCacheSizeGB", "0.25"]
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
     mem_limit: 384m
     memswap_limit: 512m
     restart: on-failure:3
